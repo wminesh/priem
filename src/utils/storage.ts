@@ -12,7 +12,7 @@ export const DEFAULT_APP_STATE: AppState = {
   projects: [],
 };
 
-function normalizeProject(raw: Partial<Project> & { name: string }): Project {
+export function normalizeProject(raw: Partial<Project> & { name: string }): Project {
   const base = createProject(raw);
   return {
     ...base,

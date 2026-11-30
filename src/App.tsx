@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Layers, Plus, RotateCcw, Sparkles, Undo2 } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Download, Layers, Plus, RotateCcw, Sparkles, Undo2, Upload, X } from 'lucide-react';
 import type { AppState, Project, ViewFilters } from './types';
 import { createProject, filterProjects } from './utils/models';
+import { exportSnapshotJson, parseImportedFile } from './utils/importExport';
 import {
   DEFAULT_APP_STATE,
   createSampleProjects,
@@ -20,6 +21,11 @@ export function App() {
   const [history, setHistory] = useState<AppState[]>([]);
   const [pasteText, setPasteText] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [importBanner, setImportBanner] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [filters, setFilters] = useState<ViewFilters>({
     risk: 'all',
     dependencies: 'all',
@@ -116,6 +122,41 @@ export function App() {
     setSelectedProjectId(null);
   };
 
+  const handleSaveSnapshot = () => {
+    const json = exportSnapshotJson(state);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'priem-decisions.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const content = await file.text();
+      const imported = parseImportedFile(file.name, content);
+      commitState(() => ({ projects: imported }));
+      setSelectedProjectId(null);
+      setImportBanner({
+        type: 'success',
+        message: `Imported ${imported.length} project${imported.length === 1 ? '' : 's'} from ${file.name}.`,
+      });
+    } catch (err) {
+      setImportBanner({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to import file.',
+      });
+    }
+  };
+
   const filteredProjects = useMemo(
     () => filterProjects(state.projects, filters, state.projects),
     [state.projects, filters]
@@ -140,7 +181,36 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,.csv,application/json,text/csv"
+              onChange={handleImportFile}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+              title="Import saved JSON snapshot or Priem CSV"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveSnapshot}
+              disabled={state.projects.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              title="Save lossless JSON snapshot of all decisions & metadata"
+            >
+              <Download className="h-3.5 w-3.5 text-slate-600" />
+              Save JSON
+            </button>
+
             <button
               type="button"
               onClick={handleLoadSample}
@@ -176,6 +246,26 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
+        {importBanner && (
+          <div
+            className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs ${
+              importBanner.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-rose-200 bg-rose-50 text-rose-800'
+            }`}
+          >
+            <span>{importBanner.message}</span>
+            <button
+              type="button"
+              onClick={() => setImportBanner(null)}
+              className="rounded p-0.5 hover:bg-black/5"
+              aria-label="Dismiss message"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Direct Paste Input */}
         <form
           onSubmit={handlePasteAdd}

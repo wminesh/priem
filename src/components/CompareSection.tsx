@@ -9,8 +9,7 @@ import {
 } from '../utils/models';
 import {
   downloadCsv,
-  exportBreakdownToCsv,
-  exportSummaryToCsv,
+  exportAllToCsv,
 } from '../utils/csvExport';
 
 interface Props {
@@ -34,7 +33,6 @@ export function CompareSection({
   });
 
   const exportGaps = getLeadershipExportGaps(projects);
-  const totalBreakdownItems = projects.reduce((s, p) => s + p.breakdown.length, 0);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
@@ -48,26 +46,15 @@ export function CompareSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => downloadCsv('priem-breakdown.csv', exportBreakdownToCsv(projects))}
-            disabled={totalBreakdownItems === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export Breakdown CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => downloadCsv('priem-leadership-summary.csv', exportSummaryToCsv(projects))}
-            disabled={projects.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export Summary CSV
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => downloadCsv('priem-export.csv', exportAllToCsv(projects))}
+          disabled={projects.length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Export CSV
+        </button>
       </div>
 
       {/* Pre-export gap warning */}

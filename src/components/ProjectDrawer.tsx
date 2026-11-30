@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
   AlertTriangle,
-  Download,
   ListChecks,
   Plus,
   Sparkles,
@@ -23,9 +22,6 @@ import {
   getBreakdownRollup,
   getMissingDependencies,
 } from '../utils/models';
-import { downloadCsv, exportBreakdownToCsv } from '../utils/csvExport';
-
-type DrawerTab = 'why' | 'planning' | 'breakdown';
 
 interface Props {
   project: Project | null;
@@ -42,7 +38,6 @@ export function ProjectDrawer({
   onUpdateProject,
   onDeleteProject,
 }: Props) {
-  const [tab, setTab] = useState<DrawerTab>('why');
   const [depInput, setDepInput] = useState('');
   const [customBeneficiary, setCustomBeneficiary] = useState('');
   const [customStakeholder, setCustomStakeholder] = useState('');
@@ -113,12 +108,6 @@ export function ProjectDrawer({
     }));
   };
 
-  const handleExportBreakdown = () => {
-    const csv = exportBreakdownToCsv([project]);
-    const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    downloadCsv(`${slug}-breakdown.csv`, csv);
-  };
-
   const allBeneficiaryChoices = Array.from(
     new Set([...BENEFICIARY_OPTIONS, ...project.why.beneficiaries])
   );
@@ -160,39 +149,15 @@ export function ProjectDrawer({
               <X className="h-5 w-5" />
             </button>
           </div>
-
-          {/* 3 Tabs */}
-          <div className="mt-3 flex gap-1.5">
-            {(
-              [
-                { id: 'why', label: 'Why' },
-                { id: 'planning', label: 'Planning' },
-                {
-                  id: 'breakdown',
-                  label: `Breakdown${rollup.total > 0 ? ` (${rollup.doneCount}/${rollup.total})` : ''}`,
-                },
-              ] as { id: DrawerTab; label: string }[]
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  tab === t.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          {tab === 'why' && (
-            <div className="space-y-5">
+        {/* Body — Single View: Why, Planning, Breakdown */}
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          <section className="space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Why
+            </h3>
+            <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-800">
                   Problem statement
@@ -283,10 +248,15 @@ export function ProjectDrawer({
                 />
               </div>
             </div>
-          )}
+          </section>
 
-          {tab === 'planning' && (
-            <div className="space-y-5">
+          <hr className="border-slate-200" />
+
+          <section className="space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Planning
+            </h3>
+            <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-800">Risk level</label>
@@ -432,9 +402,14 @@ export function ProjectDrawer({
                 />
               </div>
             </div>
-          )}
+          </section>
 
-          {tab === 'breakdown' && (
+          <hr className="border-slate-200" />
+
+          <section className="space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Breakdown{rollup.total > 0 ? ` (${rollup.doneCount}/${rollup.total})` : ''}
+            </h3>
             <div className="space-y-4">
               {/* Rollup & Handoff Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -448,25 +423,14 @@ export function ProjectDrawer({
                     done · <strong>{rollup.openDepsCount}</strong> open dep
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePrefillStarter}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    <Sparkles className="h-3 w-3 text-indigo-600" />
-                    Prefill starter checklist
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportBreakdown}
-                    disabled={project.breakdown.length === 0}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
-                  >
-                    <Download className="h-3 w-3" />
-                    Export CSV
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handlePrefillStarter}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <Sparkles className="h-3 w-3 text-indigo-600" />
+                  Prefill starter checklist
+                </button>
               </div>
 
               <p className="text-[11px] text-slate-500">
@@ -643,7 +607,7 @@ export function ProjectDrawer({
                 </div>
               )}
             </div>
-          )}
+          </section>
         </div>
 
         {/* Footer */}

@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Layers, Plus, RotateCcw, Sparkles, Undo2 } from 'lucide-react';
-import type { AppState, Project } from './types';
-import { createProject } from './utils/models';
+import type { AppState, Project, ViewFilters } from './types';
+import { createProject, filterProjects } from './utils/models';
 import {
   DEFAULT_APP_STATE,
   createSampleProjects,
@@ -12,11 +12,19 @@ import { EfficiencyPanel } from './components/EfficiencyPanel';
 import { MatrixPanel } from './components/MatrixPanel';
 import { MoscowPanel } from './components/MoscowPanel';
 import { CompareSection } from './components/CompareSection';
+import { ViewFilterBar } from './components/ViewFilterBar';
+import { ProjectDrawer } from './components/ProjectDrawer';
 
 export function App() {
   const [state, setState] = useState<AppState>(() => loadAppState());
   const [history, setHistory] = useState<AppState[]>([]);
   const [pasteText, setPasteText] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<ViewFilters>({
+    risk: 'all',
+    dependencies: 'all',
+    stakeholder: 'all',
+  });
 
   useEffect(() => {
     saveAppState(state);
@@ -105,7 +113,16 @@ export function App() {
   const handleClear = () => {
     if (state.projects.length === 0) return;
     commitState(() => DEFAULT_APP_STATE);
+    setSelectedProjectId(null);
   };
+
+  const filteredProjects = useMemo(
+    () => filterProjects(state.projects, filters, state.projects),
+    [state.projects, filters]
+  );
+
+  const selectedProject =
+    state.projects.find((p) => p.id === selectedProjectId) ?? null;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -192,26 +209,50 @@ export function App() {
           </div>
         </form>
 
+        {/* Global Filter Bar above all views */}
+        <ViewFilterBar
+          filters={filters}
+          projects={state.projects}
+          filteredCount={filteredProjects.length}
+          onChange={setFilters}
+        />
+
         {/* All 3 Model Variations on One Screen */}
         <div className="grid gap-5 xl:grid-cols-3">
           <EfficiencyPanel
-            projects={state.projects}
+            projects={filteredProjects}
+            allProjects={state.projects}
             onUpdateProject={handleUpdateProject}
             onDeleteProject={handleDeleteProject}
+            onSelectProject={setSelectedProjectId}
           />
           <MatrixPanel
-            projects={state.projects}
+            projects={filteredProjects}
             onUpdateProject={handleUpdateProject}
+            onSelectProject={setSelectedProjectId}
           />
           <MoscowPanel
-            projects={state.projects}
+            projects={filteredProjects}
             onUpdateProject={handleUpdateProject}
+            onSelectProject={setSelectedProjectId}
           />
         </div>
 
-        {/* Integrated Compare View */}
-        <CompareSection projects={state.projects} />
+        {/* Integrated Compare & Leadership Summary */}
+        <CompareSection
+          projects={filteredProjects}
+          allProjects={state.projects}
+          onSelectProject={setSelectedProjectId}
+        />
       </main>
+
+      <ProjectDrawer
+        project={selectedProject}
+        allProjects={state.projects}
+        onClose={() => setSelectedProjectId(null)}
+        onUpdateProject={handleUpdateProject}
+        onDeleteProject={handleDeleteProject}
+      />
     </div>
   );
 }

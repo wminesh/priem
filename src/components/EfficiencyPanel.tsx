@@ -8,15 +8,24 @@ import {
   getRankedEfficiencyIds,
 } from '../utils/models';
 import { ScorePillGroup } from './ScorePillGroup';
+import { ProjectCardTags } from './ProjectCardTags';
 
 interface Props {
   projects: Project[];
+  allProjects?: Project[];
   onUpdateProject: (id: string, updater: (p: Project) => Project) => void;
   onDeleteProject: (id: string) => void;
+  onSelectProject: (id: string) => void;
 }
 
-export function EfficiencyPanel({ projects, onUpdateProject, onDeleteProject }: Props) {
-  const rankMap = getRankedEfficiencyIds(projects);
+export function EfficiencyPanel({
+  projects,
+  allProjects = projects,
+  onUpdateProject,
+  onDeleteProject,
+  onSelectProject,
+}: Props) {
+  const rankMap = getRankedEfficiencyIds(allProjects);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -43,7 +52,8 @@ export function EfficiencyPanel({ projects, onUpdateProject, onDeleteProject }: 
             return (
               <div
                 key={p.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 transition hover:border-slate-300"
+                onClick={() => onSelectProject(p.id)}
+                className="cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 p-3 transition hover:border-indigo-300"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -59,6 +69,7 @@ export function EfficiencyPanel({ projects, onUpdateProject, onDeleteProject }: 
                     <input
                       type="text"
                       value={p.name}
+                      onClick={(e) => e.stopPropagation()}
                       onChange={(e) =>
                         onUpdateProject(p.id, (proj) => ({ ...proj, name: e.target.value }))
                       }
@@ -67,7 +78,7 @@ export function EfficiencyPanel({ projects, onUpdateProject, onDeleteProject }: 
                     />
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                     <span className="text-xs font-bold text-slate-900">
                       {score !== null ? score : '—'}
                     </span>
@@ -82,7 +93,12 @@ export function EfficiencyPanel({ projects, onUpdateProject, onDeleteProject }: 
                   </div>
                 </div>
 
-                <div className="mt-2.5 space-y-1.5 border-t border-slate-200/70 pt-2">
+                <ProjectCardTags project={p} />
+
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-2.5 space-y-1.5 border-t border-slate-200/70 pt-2"
+                >
                   <ScorePillGroup
                     label="Value"
                     value={p.value}

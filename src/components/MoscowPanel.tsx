@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { GripVertical, MoreVertical } from 'lucide-react';
 import type { MoscowTag, Project } from '../types';
 import { MOSCOW_LABELS } from '../utils/models';
+import { ProjectCardTags } from './ProjectCardTags';
 
 interface Props {
   projects: Project[];
   onUpdateProject: (id: string, updater: (p: Project) => Project) => void;
+  onSelectProject: (id: string) => void;
 }
 
 const TAG_ORDER: MoscowTag[] = ['Must', 'Should', 'Could', 'Wont'];
 
-export function MoscowPanel({ projects, onUpdateProject }: Props) {
+export function MoscowPanel({ projects, onUpdateProject, onSelectProject }: Props) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
@@ -25,29 +27,40 @@ export function MoscowPanel({ projects, onUpdateProject }: Props) {
     <div
       key={p.id}
       draggable
+      onClick={() => onSelectProject(p.id)}
       onDragStart={(e) => {
         setDraggedId(p.id);
         e.dataTransfer.setData('text/plain', p.id);
       }}
       onDragEnd={() => setDraggedId(null)}
-      className="relative flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 shadow-2xs"
+      className="relative cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-2 shadow-2xs transition hover:border-indigo-300"
     >
-      <div className="flex min-w-0 items-center gap-1.5">
-        <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-slate-300" />
-        <span className="truncate text-xs font-medium text-slate-900">{p.name}</span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-slate-300" />
+          <span className="truncate text-xs font-medium text-slate-900">{p.name}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpenMenuId(openMenuId === p.id ? null : p.id);
+          }}
+          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          title="Assign MoSCoW tag"
+        >
+          <MoreVertical className="h-3.5 w-3.5" />
+        </button>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setOpenMenuId(openMenuId === p.id ? null : p.id)}
-        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-        title="Assign MoSCoW tag"
-      >
-        <MoreVertical className="h-3.5 w-3.5" />
-      </button>
+      <ProjectCardTags project={p} />
 
       {openMenuId === p.id && (
-        <div className="absolute right-1 top-8 z-20 w-36 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute right-1 top-8 z-20 w-36 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+        >
           {TAG_ORDER.map((tag) => (
             <button
               key={tag}
